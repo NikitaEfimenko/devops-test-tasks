@@ -1,0 +1,30 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageUpdateAutomation
+metadata:
+  name: dghello # НАЗВАНИЕ НОВОГО ПРИЛОЖЕНИЯ
+  namespace: flux-system
+spec:
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcdbot@users.noreply
+        name: fluxcdbot
+      messageTemplate: |
+        '::FLUXCD:: Image update to {{ range .Updated.Images -}} {{.Identifier}} {{break}} {{ end -}}'
+    push:
+      branch: imageupdate
+      options:
+        merge_request.create: "true"
+        merge_request.target: main
+        merge_request.remove_source_branch: "true"
+  interval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: workload-helm-common
+    namespace: flux-system
+  update:
+    path: dghello # НАЗВАНИЕ НОВОГО ПРИЛОЖЕНИЯ
+    strategy: Setters
