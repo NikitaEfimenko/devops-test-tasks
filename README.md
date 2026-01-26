@@ -9,14 +9,6 @@
 
 ### 3. Создайте Pull Request (Merge Request) в ветку `main` через интерфейс GitLab/GitHub
 
-### 4. Работа с комментариями в коде по заданию
-
-В файлах проекта вы найдете комментарии с заданиями в формате:
-
-```yaml
-# TODO: [Задание] - описание задачи
-# FIXME: [Задание] - описание проблемы для исправления
-```
 
 **Порядок работы:**
 1. Прочитать очередной вопрос или задание
@@ -27,22 +19,40 @@
 
 ## Задания
 
-### В `demo/.helm/charts/backend/templates/deployment.yaml` нет `livenessProbe` и `readinessProbe`, хотя в `frontend` они есть. Почему? Как это влияет на production?
+1. **Health Checks**
+   - В файле `demo/.helm/charts/backend/templates/deployment.yaml` отсутствуют `livenessProbe` и `readinessProbe`, хотя в `frontend` они присутствуют.
+   - **Вопросы:** Почему? Как это влияет на production?
 
-### В `prod-back/helmrelease.yaml` у backend `requests.memory: 256Mi`, но `limits.memory: 3Gi`. Это нормально? Что произойдет при OOM?  QoS-классы - какие? 
+2. **Resource Limits и QoS**
+   - В `prod-back/helmrelease.yaml` у backend указано `requests.memory: 256Mi`, но `limits.memory: 3Gi`.
+   - **Вопросы:** Это нормально? Что произойдет при OOM? Какие QoS-классы будут присвоены?
 
-### В `flux-imagepolicy.yaml` для prod-backend используется `alphabetical: order: asc`. Это безопасно для production? Что лучше?
+3. **Image Policy Strategy**
+   - В `flux-imagepolicy.yaml` для prod-backend используется `alphabetical: order: asc`.
+   - **Вопросы:** Это безопасно для production? Что лучше использовать?
 
-### В `helmrelease.yaml` `interval: 1m`. Это оптимально? Что произойдет при частых изменениях в Helm chart?
+4. **Flux Sync Interval**
+   - В `helmrelease.yaml` установлен `interval: 1m`.
+   - **Вопросы:** Это оптимально? Что произойдет при частых изменениях в Helm chart?
 
-### В `helmrelease.yaml` есть закомментированные секреты в `values.env` и `values.secrets`. Как правильно управлять секретами в Helm?
+5. **Secrets Management**
+   - В `helmrelease.yaml` есть закомментированные секреты в `values.env` и `values.secrets`.
+   - **Вопрос:** Как правильно управлять секретами в Helm?
 
-### Jobs запускаются только при изменениях в определенных путях. Что произойдет, если изменить только `.gitlab-ci.yml`? Как протестировать изменения в CI?
+6. **CI/CD Pipeline Testing**
+   - Jobs запускаются только при изменениях в определенных путях.
+   - **Вопросы:** Что произойдет, если изменить только `.gitlab-ci.yml`? Как протестировать изменения в CI?
 
-### В `template/helmrelease.yaml` (строка 30) есть хардкод секрета `APP_SECRET: ogo_vot_eto_daaaa_f1` в values. Это в Git. Какой риск?
+7. **Hardcoded Secrets**
+   - В `template/helmrelease.yaml` (строка 30) есть хардкод секрета `APP_SECRET: ogo_vot_eto_daaaa_f1` в values. Это в Git.
+   - **Вопрос:** Какой риск?
 
-### В deployment нет настроек логирования. Как организовать централизованное логирование для всех компонентов?
+8. **Centralized Logging**
+   - В deployment нет настроек логирования.
+   - **Вопрос:** Как организовать централизованное логирование для всех компонентов?
 
-### Как откатить HelmRelease в Flux, если новый деплой сломал production? Сколько времени займет?
+9. **Rollback Strategy**
+   - **Вопросы:** Как откатить HelmRelease в Flux, если новый деплой сломал production? Сколько времени займет?
 
-### Как восстановить кластер, если он полностью упал? Что нужно бэкапить?
+10. **Disaster Recovery**
+    - **Вопросы:** Как восстановить кластер, если он полностью упал? Что нужно бэкапить?
