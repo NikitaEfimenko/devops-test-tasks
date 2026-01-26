@@ -1,0 +1,27 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageUpdateAutomation
+metadata:
+  name: prod-backend
+  namespace: flux-system
+spec:
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcdbot@users.noreply
+        name: fluxcdbot
+      messageTemplate: |
+        '::FLUXCD:: Prod-backend update to {{ range .Updated.Images -}} {{.Identifier}} {{break}} {{ end -}}'
+    push:
+      branch: main
+  interval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: workload-helm-common
+    namespace: flux-system
+  update:
+    path: demo/prod-back
+    strategy: Setters
+
