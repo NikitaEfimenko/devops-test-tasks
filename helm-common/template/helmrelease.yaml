@@ -1,0 +1,49 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: dghello # НАЗВАНИЕ НОВОГО ПРИЛОЖЕНИЯ
+  namespace: flux-system
+spec:
+  install:
+    createNamespace: true
+  releaseName: dghello # НАЗВАНИЕ НОВОГО ПРИЛОЖЕНИЯ
+  targetNamespace: sandbox # deploy приложения в namespace sanbox
+  interval: 5m
+  chart:
+    spec:
+      chart: helloworld # имя helm-чарта
+      version: "0.1.1" # версия helm-чарта
+      sourceRef:
+        kind: HelmRepository
+        name: sandbox-helm-charts
+        namespace: flux-system
+      interval: 1m
+  values:
+    image:
+      repository: harbor.test.sandbox.intranet/sandbox/dghello
+      tag: "871654a4-8" # {"$imagepolicy": "flux-system:dghello:tag"}
+      pullPolicy: Always
+    securityContext:
+      runAsNonRoot: true
+    env:
+      APP_ENV: prod
+      APP_SECRET: ogo_vot_eto_daaaa_f1
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      MAILER_DSN: jfhsjhf
+      TELEGRAM_CHAT_ID: 3232435
+      TELEGRAM_IDEAS_TOPIC_ID: 1
+    ingresses:
+      nginx:
+        name: "dghello.aiad.sandbox.intranet"
+        hosts:
+          - host: dghello.aiad.sandbox.intranet
+            paths:
+              - path: /
+                servicePort: http
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi

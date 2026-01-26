@@ -1,0 +1,15 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: dev-frontend #
+  namespace: flux-system
+spec:
+  exclusionList:
+    - ^.*\.sig$
+  image: demo/dev-frontend # DOCKER
+  interval: 1m0s
+  provider: generic
+  secretRef:
+    name: regcred-sandbox
+  certSecretRef:
+    name: rootca

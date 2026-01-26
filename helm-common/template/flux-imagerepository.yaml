@@ -1,0 +1,15 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: dghello # НАЗВАНИЕ НОВОГО ПРИЛОЖЕНИЯ
+  namespace: flux-system
+spec:
+  exclusionList:
+    - ^.*\.sig$
+  image: harbor.test.sandbox.intranet/sandbox/dghello # НАЗВАНИЕ DOCKER-ОБРАЗА
+  interval: 1m0s
+  provider: generic
+  secretRef:
+    name: regcred-sandbox
+  certSecretRef:
+    name: rootca
