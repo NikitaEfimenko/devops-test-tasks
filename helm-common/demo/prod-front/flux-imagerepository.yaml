@@ -1,0 +1,17 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: frontend
+  namespace: flux-system
+spec:
+  exclusionList:
+    - ^.*\.sig$
+#  filterTags:
+#    pattern: '^[0-9]{14}-[a-f0-9]{8}$'
+  image: demo/prod-frontend
+  interval: 1m0s
+  provider: generic
+  secretRef:
+    name: regcred-sandbox
+  certSecretRef:
+    name: rootca
