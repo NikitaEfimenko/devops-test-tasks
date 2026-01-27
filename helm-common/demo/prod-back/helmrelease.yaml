@@ -1,0 +1,71 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prod-backend
+  namespace: flux-system
+spec:
+  install:
+    createNamespace: true
+  releaseName: prod-backend
+  targetNamespace: sandbox
+  interval: 1m
+  chart:
+    spec:
+      chart: prod-backend
+      version: "0.1.0"
+      sourceRef:
+        kind: HelmRepository
+        name: sandbox-helm-charts
+        namespace: flux-system
+      interval: 1m
+  values:
+    dev-frontend:
+      enabled: false
+    dev-backend:
+      enabled: false
+    frontend:
+      enabled: false
+    # Backend subchart configuration
+    backend:
+      enabled: true
+      replicaCount: 1
+      image:
+        repository: demo/prod-backend
+        tag: "20251226T124056-a2c7681f" # {"$imagepolicy": "flux-system:backend:tag"}
+        pullPolicy: Always
+      service:
+        type: ClusterIP
+        port: 8000
+      resources:
+        limits:
+          cpu: 500m
+          memory: 3Gi
+        requests:
+          cpu: 250m
+          memory: 256Mi
+      env:
+        # DATABASE_URL: "postgres://..."
+        # API_KEY: "secret-key"
+      secrets: {}
+      # DATABASE_URL: "postgres://..."
+      # API_KEY: "secret-key"
+    # Ingress configuration (at umbrella level)
+
+    ingress:
+      enabled: false
+      className: nginx
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-sandbox
+      tls:
+        - hosts:
+            - demo-gateway.ru
+          secretName: letsencrypt-sandbox
+      hosts:
+        - host: demo-gateway.ru
+          paths:
+            - path: /
+              service: frontend
+              port: 80
+            - path: /api
+              service: backend
+              port: 8000

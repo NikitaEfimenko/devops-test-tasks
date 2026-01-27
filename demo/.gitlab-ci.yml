@@ -1,0 +1,165 @@
+variables:
+  CODE_DIR: "$CI_PROJECT_DIR"
+  KUBE_NAMESPACE: "demo"
+
+default:
+  tags: [k8s-test]
+
+stages:
+  - helm
+  - build
+
+include:
+  - project: devops/cicd
+    ref: main
+    file:
+      - 05-Build/docker-kaniko.gitlab-ci.yml
+      - 10-DevOps/helm-push.gitlab-ci.yml
+
+build-deploy-front:
+  stage: build
+  variables:
+    REACT_APP_API_URL: "https://demo.ru/api"
+    IMAGE_NAME: "harbor.com/demo/front-diary"
+    DOCKERFILE_PATH: "infra/docker/spa/Dockerfile"
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  extends:
+    - .build:docker:set-image-tag-to-commit-sha
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - frontend/**/*
+        - infra/docker/spa/**/*
+      when: manual
+    - when: never
+  script:
+    - echo "STEP 1 | Set Docker image tag to timestamp + commit SHA..."
+    - IMAGE_TAG=$(echo "${CI_COMMIT_TIMESTAMP}" | sed 's/+.*//' | tr -cd '[:alnum:]')-${CI_COMMIT_SHORT_SHA}
+    - echo "STEP 2 | Set Docker Registry authentication config..."
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$DOCKER_REGISTRY_URL\":{\"auth\":\"$(echo -n ${DOCKER_REGISTRY_USER}:${DOCKER_REGISTRY_PASSWORD} | base64 -w 0)\"}}}" > /kaniko/.docker/config.json
+    - echo "STEP 3 | Build and push Docker image using Kaniko..."
+    - echo "IMAGE will be named ${IMAGE_NAME}:${IMAGE_TAG}"
+    - /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/$DOCKERFILE_PATH
+      --destination ${IMAGE_NAME}:${IMAGE_TAG}
+      --build-arg REACT_APP_API_URL=${REACT_APP_API_URL}
+      --build-arg REACT_APP_CLOUDFRONT_URL=${REACT_APP_CLOUDFRONT_URL}
+      --build-arg REACT_APP_YM_ID=${REACT_APP_YM_ID}
+      --insecure-registry harbor.test.sandbox.intranet
+      --skip-tls-verify
+
+build-dev-front:
+  stage: build
+  variables:
+    REACT_APP_API_URL: "https://demo.ru/api"
+    IMAGE_NAME: "harbor.com/demo/dev-frontend"
+    DOCKERFILE_PATH: "infra/docker/spa/Dockerfile"
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  extends:
+    - .build:docker:set-image-tag-to-commit-sha
+  rules:
+    - if: $CI_COMMIT_BRANCH == "development"
+      changes:
+        - frontend/**/*
+        - infra/docker/spa/**/*
+      when: on_success
+    - when: never 
+
+  script:
+    - echo "STEP 1 | Set Docker image tag to timestamp + commit SHA..."
+    - IMAGE_TAG=$(echo "${CI_COMMIT_TIMESTAMP}" | sed 's/+.*//' | tr -cd '[:alnum:]')-${CI_COMMIT_SHORT_SHA}
+    - echo "STEP 2 | Set Docker Registry authentication config..."
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$DOCKER_REGISTRY_URL\":{\"auth\":\"$(echo -n ${DOCKER_REGISTRY_USER}:${DOCKER_REGISTRY_PASSWORD} | base64 -w 0)\"}}}" > /kaniko/.docker/config.json
+    - echo "STEP 3 | Build and push Docker image using Kaniko..."
+    - echo "IMAGE will be named ${IMAGE_NAME}:${IMAGE_TAG}"
+    - /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/$DOCKERFILE_PATH
+      --destination ${IMAGE_NAME}:${IMAGE_TAG}
+      --build-arg REACT_APP_API_URL=${REACT_APP_API_URL} 
+      --build-arg REACT_APP_CLOUDFRONT_URL=${REACT_APP_CLOUDFRONT_URL} 
+      --build-arg REACT_APP_YM_ID=${REACT_APP_YM_ID}
+      --insecure-registry harbor.test.sandbox.intranet
+      --skip-tls-verify
+
+build-deploy-backend:
+  stage: build
+  variables:
+    IMAGE_NAME: "harbor.com/demo/dev-backend"
+    DOCKERFILE_PATH: "infra/docker/core/Dockerfile"
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  extends:
+    - .build:docker:set-image-tag-to-commit-sha
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - backend/**/*   
+        - infra/docker/core/**/*
+      when: manual
+    - when: never 
+  script:
+    - echo "STEP 1 | Set Docker image tag to timestamp + commit SHA..."
+    - IMAGE_TAG=$(echo "${CI_COMMIT_TIMESTAMP}" | sed 's/+.*//' | tr -cd '[:alnum:]')-${CI_COMMIT_SHORT_SHA}
+    - echo "STEP 2 | Set Docker Registry authentication config..."
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$DOCKER_REGISTRY_URL\":{\"auth\":\"$(echo -n ${DOCKER_REGISTRY_USER}:${DOCKER_REGISTRY_PASSWORD} | base64 -w 0)\"}}}" > /kaniko/.docker/config.json
+    - echo "STEP 3 | Build and push Docker image using Kaniko..."
+    - echo "IMAGE will be named ${IMAGE_NAME}:${IMAGE_TAG}"
+    - /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/infra/docker/core/Dockerfile
+      --destination ${IMAGE_NAME}:${IMAGE_TAG}
+      --insecure-registry harbor.test.sandbox.intranet
+      --skip-tls-verify
+
+build-dev-backend:
+  stage: build
+  variables:
+    IMAGE_NAME: "harbor.com/demo/prod-backend"
+    DOCKERFILE_PATH: "infra/docker/core/Dockerfile"
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  extends:
+    - .build:docker:set-image-tag-to-commit-sha
+  rules:
+    - if: $CI_COMMIT_BRANCH == "development"
+      changes:
+        - backend/**/*   
+        - infra/docker/core/**/*
+      when: on_success
+    - when: never 
+  script:
+    - echo "STEP 1 | Set Docker image tag to timestamp + commit SHA..."
+    - IMAGE_TAG=$(echo "${CI_COMMIT_TIMESTAMP}" | sed 's/+.*//' | tr -cd '[:alnum:]')-${CI_COMMIT_SHORT_SHA}
+    - echo "STEP 2 | Set Docker Registry authentication config..."
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$DOCKER_REGISTRY_URL\":{\"auth\":\"$(echo -n ${DOCKER_REGISTRY_USER}:${DOCKER_REGISTRY_PASSWORD} | base64 -w 0)\"}}}" > /kaniko/.docker/config.json
+    - echo "STEP 3 | Build and push Docker image using Kaniko..."
+    - echo "IMAGE will be named ${IMAGE_NAME}:${IMAGE_TAG}"
+    - /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/infra/docker/core/Dockerfile
+      --destination ${IMAGE_NAME}:${IMAGE_TAG}
+      --insecure-registry harbor.test.sandbox.intranet
+      --skip-tls-verify
+
+helm_push:
+  stage: helm
+  extends:
+  - .devops:helm:push
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - .helm/*
+      when: on_success
+    - when: never 
